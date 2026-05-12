@@ -1,6 +1,8 @@
 import { EXPERIENCE_TYPES } from '../data/destinations.js';
 import { COMMON_CURRENCIES } from '../lib/calculate.js';
+import { MONTHS } from '../data/flightCosts.js';
 import DestinationSelector from './DestinationSelector.jsx';
+import OriginSelector from './OriginSelector.jsx';
 
 const EXPERIENCE_DESCRIPTIONS = {
   'Luxurious': 'Premium hotels, fine dining, private tours',
@@ -9,8 +11,10 @@ const EXPERIENCE_DESCRIPTIONS = {
   'Dirtbag Roadtrip': 'Camping, self-catered meals, hitch & local buses',
 };
 
+const selectClass = "w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 appearance-none focus:outline-none focus:ring-2 focus:ring-sky-400 text-sm font-medium cursor-pointer";
+
 export default function InterviewForm({ values, onChange, onSubmit, canSubmit }) {
-  const { destination, days, daysUnit, homeCurrency, budget, experienceType } = values;
+  const { destination, origin, travelMonth, days, daysUnit, homeCurrency, budget, experienceType } = values;
 
   function set(key, val) {
     onChange({ ...values, [key]: val });
@@ -18,10 +22,40 @@ export default function InterviewForm({ values, onChange, onSubmit, canSubmit })
 
   return (
     <div className="space-y-5">
+
+      {/* Destination */}
       <DestinationSelector
         value={destination}
         onChange={(dest) => set('destination', dest)}
       />
+
+      {/* Divider */}
+      <div className="border-t border-slate-100" />
+
+      {/* Origin + Travel Month */}
+      <OriginSelector
+        value={origin}
+        onChange={(orig) => set('origin', orig)}
+      />
+
+      <div className="space-y-1.5">
+        <label className="block text-xs font-semibold text-slate-500 uppercase tracking-wider">
+          Travel Month
+        </label>
+        <select
+          value={travelMonth || ''}
+          onChange={(e) => set('travelMonth', parseInt(e.target.value))}
+          className={selectClass}
+        >
+          <option value="" disabled>Select a month</option>
+          {MONTHS.map((m) => (
+            <option key={m.value} value={m.value}>{m.label}</option>
+          ))}
+        </select>
+      </div>
+
+      {/* Divider */}
+      <div className="border-t border-slate-100" />
 
       {/* Duration */}
       <div className="space-y-1.5">
@@ -59,7 +93,7 @@ export default function InterviewForm({ values, onChange, onSubmit, canSubmit })
         <select
           value={homeCurrency}
           onChange={(e) => set('homeCurrency', e.target.value)}
-          className="w-full min-h-[44px] px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-900 appearance-none focus:outline-none focus:ring-2 focus:ring-sky-400 text-sm font-medium cursor-pointer"
+          className={selectClass}
         >
           {COMMON_CURRENCIES.map((c) => (
             <option key={c} value={c}>{c}</option>

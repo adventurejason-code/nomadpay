@@ -1,5 +1,6 @@
 import { formatMoney } from '../lib/calculate.js';
 import { usdToHome, usdToDest, liveRateLabel } from '../lib/exchangeRate.js';
+import { MONTHS, SEASON_LABELS } from '../data/flightCosts.js';
 
 const STATUS_CONFIG = {
   viable: {
@@ -117,10 +118,10 @@ function SuggestionItem({ s, rates, homeCurrency, destCurrency }) {
   return null;
 }
 
-export default function ResultsPanel({ result, destination, homeCurrency, days, budget, experienceType, rates, rateDate, rateFromCache }) {
+export default function ResultsPanel({ result, destination, origin, travelMonth, homeCurrency, days, budget, experienceType, rates, rateDate, rateFromCache }) {
   if (!result) return null;
 
-  const { status, estimatedTotalUSD, perDayEstimate, breakdown, suggestions } = result;
+  const { status, estimatedTotalUSD, localTotalUSD, flightCostUSD, perDayEstimate, breakdown, suggestions } = result;
   const cfg = STATUS_CONFIG[status];
   const destCurrency = destination?.node?.currency || 'USD';
   const rateLabel = liveRateLabel(rates, homeCurrency, destCurrency);
@@ -129,9 +130,14 @@ export default function ResultsPanel({ result, destination, homeCurrency, days, 
   const budgetUSD = rates ? budgetHome / (rates[homeCurrency] ?? 1) : budgetHome;
   const estimatedHome = usdToHome(estimatedTotalUSD, rates, homeCurrency);
 
-  const budgetDual = dual(budgetUSD, rates, homeCurrency, destCurrency);
+  const budgetDual    = dual(budgetUSD, rates, homeCurrency, destCurrency);
   const estimatedDual = dual(estimatedTotalUSD, rates, homeCurrency, destCurrency);
-  const perDayDual = dual(perDayEstimate, rates, homeCurrency, destCurrency);
+  const localDual     = dual(localTotalUSD, rates, homeCurrency, destCurrency);
+  const flightDual    = flightCostUSD > 0 ? dual(flightCostUSD, rates, homeCurrency, destCurrency) : null;
+  const perDayDual    = dual(perDayEstimate, rates, homeCurrency, destCurrency);
+
+  const monthLabel = travelMonth ? MONTHS.find((m) => m.value === travelMonth)?.label : null;
+  const seasonLabel = travelMonth ? SEASON_LABELS[travelMonth] : null;
 
   return (
     <div className="space-y-3">
@@ -170,6 +176,11 @@ export default function ResultsPanel({ result, destination, homeCurrency, days, 
                   <span className="text-slate-400 text-sm font-semibold ml-2">/ {estimatedDual.dest}</span>
                 )}
               </div>
+              {flightDual && (
+                <div className="text-xs text-slate-400 tabular-nums">
+                  {localDual.home} local + {flightDual.home} flights
+                </div>
+              )}
             </div>
 
             {/* Per day */}
@@ -230,6 +241,39 @@ export default function ResultsPanel({ result, destination, homeCurrency, days, 
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Getting There */}
+      {flightDual && (
+        <div className="rounded-2xl border border-slate-200 bg-white/95 shadow-lg p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="text-xs font-bold uppercase tracking-wider text-slate-400">✈ Getting There</div>
+            {monthLabel && (
+              <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
+                seasonLabel === 'Peak' ? 'bg-red-100 text-red-600' :
+                seasonLabel === 'Off-peak' ? 'bg-emerald-100 text-emerald-600' :
+                'bg-amber-100 text-amber-600'
+              }`}>
+                {monthLabel} · {seasonLabel}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center justify-between">
+            <div className="text-sm text-slate-600">
+              Round-trip flights
+              {origin?.label && (
+                <span className="text-slate-400 text-xs block">{origin.label} → {destination?.label?.split('→').pop().trim()}</span>
+              )}
+            </div>
+            <span className="tabular-nums text-right">
+              <span className="font-semibold text-slate-900">{flightDual.home}</span>
+              {flightDual.dest && <span className="text-slate-400 text-xs ml-1.5">/ {flightDual.dest}</span>}
+            </span>
+          </div>
+          <p className="text-xs text-slate-300">
+            Estimated economy class. Prices vary by airline, booking window, and availability.
+          </p>
         </div>
       )}
 

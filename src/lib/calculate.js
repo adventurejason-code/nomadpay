@@ -23,11 +23,13 @@ export function matchOtherDestination(input) {
 }
 
 // node: { tier, tierMultiplier? } — either a city, country, or synthetic "other" node
-export function calcViability({ node, days, budget, experienceType, rate }) {
+// flightCostUSD: optional round-trip flight estimate to add to the total
+export function calcViability({ node, days, budget, experienceType, rate, flightCostUSD = 0 }) {
   const perDayBase = getPerDayCost(node);
   const multiplier = EXPERIENCE_MULTIPLIERS[experienceType];
   const perDayEstimate = perDayBase * multiplier;
-  const estimatedTotalUSD = perDayEstimate * days;
+  const localTotalUSD = perDayEstimate * days;
+  const estimatedTotalUSD = localTotalUSD + flightCostUSD;
 
   // Convert budget from home currency to USD for comparison
   // rate = how many home-currency units per 1 USD
@@ -76,6 +78,8 @@ export function calcViability({ node, days, budget, experienceType, rate }) {
   return {
     status,
     estimatedTotalUSD,
+    localTotalUSD,
+    flightCostUSD,
     perDayEstimate,
     breakdown,
     suggestions,

@@ -4,6 +4,7 @@ import ResultsPanel from './components/ResultsPanel.jsx';
 import { calcViability, normalizeDays, detectHomeCurrency } from './lib/calculate.js';
 import { fetchRates, getUSDRate } from './lib/exchangeRate.js';
 import { fetchDestinationImage } from './lib/destinationImage.js';
+import { estimateFlightCost } from './data/flightCosts.js';
 
 const LS_KEY = 'nomadpay_inputs';
 
@@ -24,6 +25,8 @@ function saveInputs(values) {
 
 const DEFAULT_VALUES = {
   destination: null,
+  origin: null,
+  travelMonth: null,
   days: 7,
   daysUnit: 'days',
   homeCurrency: detectHomeCurrency(),
@@ -73,12 +76,20 @@ export default function App() {
     const days = normalizeDays(values.days, values.daysUnit);
     const rate = getUSDRate(r, values.homeCurrency);
 
+    // Estimate flight cost if origin and travel month are provided
+    let flightCostUSD = 0;
+    if (values.origin?.tier && destination?.node?.tier && values.travelMonth) {
+      const flight = estimateFlightCost(values.origin.tier, destination.node.tier, values.travelMonth);
+      flightCostUSD = flight.estimatedUSD;
+    }
+
     const res = calcViability({
       node: destination.node,
       days,
       budget: parseFloat(values.budget),
       experienceType: values.experienceType,
       rate,
+      flightCostUSD,
     });
 
     setResult(res);
@@ -157,6 +168,8 @@ export default function App() {
               <ResultsPanel
                 result={result}
                 destination={destination}
+                origin={values.origin}
+                travelMonth={values.travelMonth}
                 homeCurrency={values.homeCurrency}
                 days={days}
                 budget={values.budget}
